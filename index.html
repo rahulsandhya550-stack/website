@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SafeRoute Bangalore - AI Smart Travel & Safety System</title>
+  
+  <!-- CSS CDNs -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <link rel="stylesheet" href="https://unpkg.com/aos@next/dist/aos.css" />
+  
+  <!-- Custom Styling -->
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/animations.css">
+</head>
+<body>
+
+  <!-- 1. SPLASH SCREEN -->
+  <div id="splash-screen">
+    <div class="splash-radar">
+      <i class="bi bi-geo-alt-fill text-gradient-cyan" style="font-size: 3rem;"></i>
+    </div>
+    <h1 class="splash-logo">SafeRoute Bangalore</h1>
+    <p class="text-muted mt-2" style="font-size: 0.95rem; letter-spacing: 0.1em; text-transform: uppercase;">
+      AI Travel & Safe Routing System
+    </p>
+    <div class="spinner-border text-info spinner-border-sm mt-4" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+  </div>
+
+  <!-- 2. AUTHENTICATION CONTAINER -->
+  <div id="auth-container" class="active">
+    <div class="glass-panel auth-box animate-slide-up">
+      <div class="text-center mb-4">
+        <h2 class="fw-bold"><i class="bi bi-shield-check text-gradient-cyan me-2"></i>SafeRoute</h2>
+        <p class="text-muted small">AI-Powered Smart Travel & Safety System</p>
+      </div>
+      
+      <div class="auth-tabs">
+        <div class="auth-tab active" id="tab-login" onclick="switchAuthTab('login')">Login</div>
+        <div class="auth-tab" id="tab-signup" onclick="switchAuthTab('signup')">Sign Up</div>
+      </div>
+
+      <!-- Login Form -->
+      <form id="form-login" class="auth-form active" onsubmit="handleAuthSubmit(event, 'login')">
+        <div class="form-group">
+          <label for="login-email">Email Address</label>
+          <input type="email" id="login-email" class="form-control-glass" placeholder="name@domain.com" required>
+        </div>
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" class="form-control-glass" placeholder="••••••••" required>
+        </div>
+        <button type="submit" class="btn-premium w-100 mt-3">Access System</button>
+        <div class="text-center mt-3">
+          <button type="button" class="btn btn-link text-decoration-none small text-secondary" onclick="handleDemoAccess()">
+            <i class="bi bi-play-fill me-1"></i>Explore with Demo Mode
+          </button>
+        </div>
+      </form>
+
+      <!-- Signup Form -->
+      <form id="form-signup" class="auth-form" onsubmit="handleAuthSubmit(event, 'signup')">
+        <div class="form-group">
+          <label for="signup-name">Full Name</label>
+          <input type="text" id="signup-name" class="form-control-glass" placeholder="Jane Doe" required>
+        </div>
+        <div class="form-group">
+          <label for="signup-email">Email Address</label>
+          <input type="email" id="signup-email" class="form-control-glass" placeholder="jane@domain.com" required>
+        </div>
+        <div class="form-group">
+          <label for="signup-phone">Mobile Phone</label>
+          <input type="tel" id="signup-phone" class="form-control-glass" placeholder="+91 98765 43210" required>
+        </div>
+        <div class="form-group">
+          <label for="signup-password">Password</label>
+          <input type="password" id="signup-password" class="form-control-glass" placeholder="Min. 6 characters" required>
+        </div>
+        <button type="submit" class="btn-premium w-100 mt-3">Create Account</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. MAIN APP CONTAINER -->
+  <div id="app-container">
+    
+    <!-- SIDEBAR -->
+    <nav id="sidebar">
+      <div class="sidebar-header">
+        <span class="sidebar-logo"><i class="bi bi-shield-check me-2"></i>SafeRoute</span>
+        <button class="btn btn-link text-secondary p-0" id="sidebar-toggle" onclick="toggleSidebar()">
+          <i class="bi bi-list fs-4"></i>
+        </button>
+      </div>
+      
+      <ul class="sidebar-menu">
+        <li class="sidebar-item">
+          <a class="sidebar-link active" onclick="switchView('dashboard')" id="nav-dashboard">
+            <i class="bi bi-grid-1x2-fill"></i>
+            <span>Dashboard</span>
+          </a>
+        </li>
+        <li class="sidebar-item">
+          <a class="sidebar-link" onclick="switchView('route-planner')" id="nav-route-planner">
+            <i class="bi bi-map-fill"></i>
+            <span>Smart Route Planner</span>
+          </a>
+        </li>
+        <li class="sidebar-item">
+          <a class="sidebar-link" onclick="switchView('transport')" id="nav-transport">
+            <i class="bi bi-bus-front-fill"></i>
+            <span>Public Transit</span>
+          </a>
+        </li>
+        <li class="sidebar-item">
+          <a class="sidebar-link" onclick="switchView('sos')" id="nav-sos">
+            <i class="bi bi-exclamation-triangle-fill text-danger"></i>
+            <span>Emergency SOS</span>
+          </a>
+        </li>
+        <li class="sidebar-item">
+          <a class="sidebar-link" onclick="switchView('chatbot')" id="nav-chatbot">
+            <i class="bi bi-chat-dots-fill"></i>
+            <span>AI Travel Assistant</span>
+          </a>
+        </li>
+        <li class="sidebar-item">
+          <a class="sidebar-link" onclick="switchView('analytics')" id="nav-analytics">
+            <i class="bi bi-bar-chart-line-fill"></i>
+            <span>Analytics Dashboard</span>
+          </a>
+        </li>
+        <li class="sidebar-item">
+          <a class="sidebar-link" onclick="switchView('profile')" id="nav-profile">
+            <i class="bi bi-person-fill-gear"></i>
+            <span>User Profile</span>
+          </a>
+        </li>
+      </ul>
+      
+      <div class="sidebar-footer">
+        <button class="btn btn-link text-danger w-100 text-start p-0 sidebar-link" onclick="handleLogout()">
+          <i class="bi bi-box-arrow-left"></i>
+          <span>Logout</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- MAIN WORKSPACE -->
+    <main id="main-content">
+      
+      <!-- Top ActionBar -->
+      <div class="header-bar">
+        <div>
+          <h2 id="view-title" class="fw-bold mb-0">Bangalore Safety Dashboard</h2>
+          <p class="text-secondary small mb-0" id="view-subtitle">Real-time alerts, safety indexes, and local conditions</p>
+        </div>
+        <div class="d-flex align-items-center gap-3">
+          <div class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Dark/Light Mode">
+            <i class="bi bi-moon-stars-fill text-info" id="theme-icon"></i>
+          </div>
+          <div class="user-profile-badge">
+            <img src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=100&q=80" alt="Avatar" id="user-badge-avatar">
+            <span class="fw-semibold small d-none d-md-inline" id="user-badge-name">User Mode</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW 1: DASHBOARD -->
+      <section id="view-dashboard" class="view-section active">
+        <!-- Dashboard Statistics Cards -->
+        <div class="row g-4 mb-4">
+          <div class="col-md-3" data-aos="fade-up" data-aos-delay="50">
+            <div class="glass-panel stat-card">
+              <i class="bi bi-shield-fill-check text-success fs-2"></i>
+              <div class="stat-value text-success" id="counter-safety-avg">87%</div>
+              <div class="stat-title">Avg Safety Score</div>
+            </div>
+          </div>
+          <div class="col-md-3" data-aos="fade-up" data-aos-delay="100">
+            <div class="glass-panel stat-card">
+              <i class="bi bi-map text-info fs-2"></i>
+              <div class="stat-value" id="counter-searches">0</div>
+              <div class="stat-title">Routes Analyzed</div>
+            </div>
+          </div>
+          <div class="col-md-3" data-aos="fade-up" data-aos-delay="150">
+            <div class="glass-panel stat-card">
+              <i class="bi bi-exclamation-octagon text-warning fs-2"></i>
+              <div class="stat-value text-warning" id="counter-hotspots">14</div>
+              <div class="stat-title">Active Hotspots</div>
+            </div>
+          </div>
+          <div class="col-md-3" data-aos="fade-up" data-aos-delay="200">
+            <div class="glass-panel stat-card">
+              <i class="bi bi-bell-fill text-danger fs-2"></i>
+              <div class="stat-value text-danger" id="counter-alerts">3</div>
+              <div class="stat-title">Critical Alerts</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-4">
+          <!-- Live Safety Map & Highlights -->
+          <div class="col-lg-8" data-aos="fade-right">
+            <div class="glass-panel p-4 mb-4" style="position: relative;">
+              <h4 class="mb-3"><i class="bi bi-compass-fill me-2 text-info"></i>Bangalore Live Safety Index Map</h4>
+              <div id="dashboard-map" style="height: 380px; border-radius: 12px;"></div>
+            </div>
+          </div>
+          
+          <!-- Weather Widget & Alerts -->
+          <div class="col-lg-4" data-aos="fade-left">
+            <!-- Weather Card -->
+            <div class="glass-panel p-4 mb-4">
+              <h4 class="mb-3"><i class="bi bi-cloud-sun-fill me-2 text-warning"></i>Local Weather</h4>
+              <div class="d-flex align-items-center justify-content-between">
+                <div>
+                  <h2 class="mb-0 fw-bold" id="weather-temp">26°C</h2>
+                  <p class="text-secondary mb-0" id="weather-desc">Scattered Clouds</p>
+                  <p class="text-secondary small mb-0"><i class="bi bi-geo-alt-fill text-danger"></i> Bangalore, IN</p>
+                </div>
+                <div id="weather-icon-container">
+                  <i class="bi bi-cloud-sun text-warning" style="font-size: 3.5rem;"></i>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Live Alerts Feed -->
+            <div class="glass-panel p-4">
+              <h4 class="mb-3"><i class="bi bi-bell-fill text-danger me-2"></i>Real-time Safety Feed</h4>
+              <div class="overflow-y-auto" style="max-height: 220px;" id="alerts-feed-container">
+                <!-- Alerts are dynamically generated -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Emergency Directory & Hotspots Details -->
+        <div class="row g-4 mt-2">
+          <div class="col-md-6" data-aos="fade-up">
+            <div class="glass-panel p-4 h-100">
+              <h4 class="mb-3 text-danger"><i class="bi bi-telephone-outbound-fill me-2"></i>Emergency Hotlines</h4>
+              <div class="table-responsive">
+                <table class="table table-borderless text-white">
+                  <tbody>
+                    <tr class="border-bottom border-secondary">
+                      <td>Police Control Room</td>
+                      <td class="text-end fw-bold text-gradient-cyan">100 / 112</td>
+                    </tr>
+                    <tr class="border-bottom border-secondary">
+                      <td>Women Helpline</td>
+                      <td class="text-end fw-bold text-gradient-cyan">1091</td>
+                    </tr>
+                    <tr class="border-bottom border-secondary">
+                      <td>Ambulance Service</td>
+                      <td class="text-end fw-bold text-gradient-cyan">108</td>
+                    </tr>
+                    <tr>
+                      <td>Namma Metro Helpline</td>
+                      <td class="text-end fw-bold text-gradient-cyan">1800-425-12345</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6" data-aos="fade-up" data-aos-delay="100">
+            <div class="glass-panel p-4 h-100">
+              <h4 class="mb-3"><i class="bi bi-shield-slash-fill text-warning me-2"></i>Avoidance/Safety Hotspots</h4>
+              <div class="list-group list-group-flush bg-transparent" id="dashboard-hotspot-list">
+                <!-- Dynamic hotspots details -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: SMART ROUTE PLANNER -->
+      <section id="view-route-planner" class="view-section">
+        <div class="row g-4">
+          <!-- Control Panel -->
+          <div class="col-lg-4" data-aos="fade-right">
+            <div class="glass-panel p-4 h-100 map-control-panel">
+              <h4 class="mb-3"><i class="bi bi-signpost-split-fill text-info me-2"></i>Plan Safe Journey</h4>
+              
+              <div class="form-group">
+                <label for="route-source"><i class="bi bi-geo-alt-fill text-success me-1"></i>Starting Location</label>
+                <div class="input-group">
+                  <input type="text" id="route-source" class="form-control-glass" placeholder="Detecting GPS location..." readonly>
+                  <button class="btn btn-outline-secondary" onclick="detectGPSLocation()" id="btn-update-location" title="Update Location">
+                    <i class="bi bi-arrow-clockwise text-info" id="update-location-icon"></i>
+                  </button>
+                </div>
+                <div id="location-error-msg" class="text-danger small mt-1 d-none" style="font-size: 0.8rem;"></div>
+              </div>
+              
+              <div class="form-group position-relative" id="destination-group">
+                <label for="route-destination"><i class="bi bi-flag-fill text-danger me-1"></i>Destination in Bangalore</label>
+                <input type="text" id="route-destination" class="form-control-glass" placeholder="Type destination (e.g. Majestic, Indiranagar)..." autocomplete="off" oninput="onDestinationInput(this.value)">
+                <div id="destination-suggestions" class="list-group position-absolute w-100 mt-1 d-none" style="z-index: 1050; max-height: 250px; overflow-y: auto; background: var(--bg-sidebar); backdrop-filter: blur(15px); border: 1px solid var(--glass-border); border-radius: var(--border-radius-sm); box-shadow: 0 8px 30px rgba(0,0,0,0.5);">
+                  <!-- Suggestions will be populated dynamically -->
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label><i class="bi bi-clock-history me-1"></i>Travel Time Risk</label>
+                <select id="route-time-pref" class="form-control-glass">
+                  <option value="day">Day Travel (Low Crime Risk)</option>
+                  <option value="night">Night Travel (10 PM - 5 AM - Elevated Risk)</option>
+                </select>
+              </div>
+
+              <button class="btn-premium w-100 mt-2" onclick="calculateRoute()">
+                <i class="bi bi-cpu-fill me-2"></i>Analyze Safety Options
+              </button>
+
+              <hr class="border-secondary my-3">
+
+              <!-- Route Card Selections -->
+              <div id="route-options-container" class="d-none">
+                <h5 class="mb-3">AI Safety Recommendations</h5>
+                
+                <!-- Fastest Route Card -->
+                <div class="glass-card mb-2 p-3 border-start border-4 border-warning cursor-pointer" onclick="selectVisualizedRoute('fastest')" id="card-route-fastest">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <span class="badge bg-warning text-dark">Fastest Route</span>
+                    <span class="fw-bold" id="score-fastest">65% Safe</span>
+                  </div>
+                  <div class="row text-center mt-2 small text-secondary">
+                    <div class="col-4"><i class="bi bi-stopwatch me-1"></i><span id="time-fastest">30m</span></div>
+                    <div class="col-4"><i class="bi bi-compass me-1"></i><span id="dist-fastest">12km</span></div>
+                    <div class="col-4 text-warning"><i class="bi bi-cone-striped me-1"></i>High Traffic</div>
+                  </div>
+                </div>
+
+                <!-- Safest Route Card -->
+                <div class="glass-card mb-2 p-3 border-start border-4 border-success cursor-pointer" onclick="selectVisualizedRoute('safest')" id="card-route-safest">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <span class="badge bg-success">Safest Route</span>
+                    <span class="fw-bold text-success" id="score-safest">95% Safe</span>
+                  </div>
+                  <div class="row text-center mt-2 small text-secondary">
+                    <div class="col-4"><i class="bi bi-stopwatch me-1"></i><span id="time-safest">38m</span></div>
+                    <div class="col-4"><i class="bi bi-compass me-1"></i><span id="dist-safest">14km</span></div>
+                    <div class="col-4 text-success"><i class="bi bi-shield-check me-1"></i>High Security</div>
+                  </div>
+                </div>
+
+                <!-- Balanced Route Card -->
+                <div class="glass-card p-3 border-start border-4 border-info cursor-pointer" onclick="selectVisualizedRoute('balanced')" id="card-route-balanced">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <span class="badge bg-info">Balanced Route</span>
+                    <span class="fw-bold text-info" id="score-balanced">82% Safe</span>
+                  </div>
+                  <div class="row text-center mt-2 small text-secondary">
+                    <div class="col-4"><i class="bi bi-stopwatch me-1"></i><span id="time-balanced">34m</span></div>
+                    <div class="col-4"><i class="bi bi-compass me-1"></i><span id="dist-balanced">13km</span></div>
+                    <div class="col-4 text-info"><i class="bi bi-activity me-1"></i>Moderate</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Interactive Map -->
+          <div class="col-lg-8" data-aos="fade-left">
+            <div class="glass-panel p-4 h-100 position-relative">
+              <!-- Loading spinner -->
+              <div class="route-loader-overlay" id="route-loader">
+                <div class="route-loader-spinner"></div>
+                <h5 class="text-white">AI Safety Route Optimization</h5>
+                <p class="text-secondary small">Evaluating grid crime histories, active road congestion, and safety quotients...</p>
+              </div>
+              
+              <div id="map"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: PUBLIC TRANSIT -->
+      <section id="view-transport" class="view-section">
+        <div class="row g-4">
+          <!-- Left Control Panel -->
+          <div class="col-lg-4" data-aos="fade-right">
+            <div class="glass-panel p-4 h-100 d-flex flex-column gap-3">
+              <div>
+                <h4 class="mb-2"><i class="bi bi-bus-front-fill me-2 text-info"></i>Transit Assistant</h4>
+                <p class="text-secondary small mb-0">Search secure BMTC and Metro transit connectivity across Bengaluru.</p>
+              </div>
+
+              <!-- Input for Source -->
+              <div class="form-group">
+                <label class="small text-secondary"><i class="bi bi-geo-alt-fill text-success me-1"></i>From Location</label>
+                <input type="text" class="form-control-glass small" value="Current GPS Location" readonly>
+              </div>
+
+              <!-- Auto-suggest input for Destination -->
+              <div class="form-group position-relative" id="transit-dest-group">
+                <label for="transit-dest-input" class="small text-secondary"><i class="bi bi-flag-fill text-danger me-1"></i>To Destination</label>
+                <input type="text" id="transit-dest-input" class="form-control-glass small" placeholder="Type destination stop/area..." autocomplete="off">
+                <div id="transit-dest-suggestions" class="list-group position-absolute w-100 mt-1 d-none" style="z-index: 1050; max-height: 200px; overflow-y: auto; background: var(--bg-sidebar); backdrop-filter: blur(15px); border: 1px solid var(--glass-border); border-radius: var(--border-radius-sm); box-shadow: 0 8px 30px rgba(0,0,0,0.5);">
+                  <!-- Dynamic Suggestions -->
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="transit-time-pref" class="small text-secondary"><i class="bi bi-clock me-1"></i>Travel Time Quotient</label>
+                <select id="transit-time-pref" class="form-control-glass small">
+                  <option value="day">Day Hours (05:00 - 20:00)</option>
+                  <option value="night">Night Hours (20:00 - 05:00 - Elevated Risk)</option>
+                </select>
+              </div>
+
+              <button class="btn-premium w-100 py-2 small" onclick="Transport.runTransitQuery(document.getElementById('transit-dest-input').value, currentGPSLocation.lat, currentGPSLocation.lng)">
+                <i class="bi bi-search me-1"></i>Search Transit Routes
+              </button>
+
+              <hr class="border-secondary my-1">
+
+              <!-- Station Directory Search -->
+              <div class="form-group">
+                <label for="transit-search" class="small text-secondary"><i class="bi bi-search me-1"></i>Filter Stop Directory</label>
+                <input type="text" id="transit-search" class="form-control-glass small" placeholder="e.g. Indiranagar, Majestic" oninput="filterTransitData()">
+              </div>
+              
+              <div class="d-flex gap-2">
+                <button class="btn btn-glass active flex-1 py-1 small" id="btn-filter-metro" onclick="toggleTransitFilter('metro')">
+                  <i class="bi bi-train-lightrail-front text-info me-1"></i>Metro
+                </button>
+                <button class="btn btn-glass active flex-1 py-1 small" id="btn-filter-bus" onclick="toggleTransitFilter('bus')">
+                  <i class="bi bi-bus-front text-warning me-1"></i>BMTC
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Display Panel -->
+          <div class="col-lg-8" data-aos="fade-left">
+            <div class="glass-panel p-4 h-100">
+              
+              <!-- Tab Headers -->
+              <ul class="nav nav-tabs border-secondary mb-4" id="transitTab" role="tablist">
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link text-white active bg-transparent border-0 border-bottom border-2 border-primary" id="recommendations-tab" data-bs-toggle="tab" data-bs-target="#tab-transit-recs" type="button" role="tab" aria-controls="tab-transit-recs" aria-selected="true">
+                    <i class="bi bi-cpu-fill text-info me-1"></i>AI Recommendations
+                  </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link text-white bg-transparent border-0 border-bottom border-2 border-transparent" id="schedules-tab" data-bs-toggle="tab" data-bs-target="#tab-transit-schedules" type="button" role="tab" aria-controls="tab-transit-schedules" aria-selected="false">
+                    <i class="bi bi-calendar3 text-warning me-1"></i>Schedules & Safety
+                  </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link text-white bg-transparent border-0 border-bottom border-2 border-transparent" id="directory-tab" data-bs-toggle="tab" data-bs-target="#tab-transit-dir" type="button" role="tab" aria-controls="tab-transit-dir" aria-selected="false">
+                    <i class="bi bi-signpost-2 text-success me-1"></i>Station Directory
+                  </button>
+                </li>
+              </ul>
+
+              <!-- Tab Content -->
+              <div class="tab-content" id="transitTabContent">
+                <!-- Tab 1: AI Recommendations -->
+                <div class="tab-pane fade show active" id="tab-transit-recs" role="tabpanel" aria-labelledby="recommendations-tab">
+                  <div id="transit-analysis-dashboard" class="d-none">
+                    <div class="row g-3" id="transit-recommendations-list">
+                      <!-- Render Recommendations dynamically -->
+                    </div>
+                  </div>
+                  <div id="transit-empty-state" class="text-center py-5 text-muted">
+                    <i class="bi bi-bus-front text-info fs-1 d-block mb-3 animate-float"></i>
+                    <h5>Ready to analyze travel options</h5>
+                    <p class="small mb-0">Use the left form to select a destination stop in Bangalore and evaluate routes.</p>
+                  </div>
+                </div>
+
+                <!-- Tab 2: Timings & Safety Warnings -->
+                <div class="tab-pane fade" id="tab-transit-schedules" role="tabpanel" aria-labelledby="schedules-tab">
+                  <div id="transit-schedule-details">
+                    <p class="text-muted text-center py-5">Please search a transit route first to populate timings and safety reports.</p>
+                  </div>
+                </div>
+
+                <!-- Tab 3: Station Directory -->
+                <div class="tab-pane fade" id="tab-transit-dir" role="tabpanel" aria-labelledby="directory-tab">
+                  <div class="table-responsive" style="max-height: 450px;">
+                    <table class="table table-dark table-hover text-white align-middle">
+                      <thead>
+                        <tr class="border-secondary">
+                          <th>Station Name</th>
+                          <th>Type</th>
+                          <th>Safety Score</th>
+                          <th>Nearby Alerts</th>
+                        </tr>
+                      </thead>
+                      <tbody id="transit-stations-table">
+                        <!-- Dynamic transit rows -->
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: EMERGENCY SOS -->
+      <section id="view-sos" class="view-section">
+        <div class="row g-4">
+          <!-- SOS Trigger -->
+          <div class="col-lg-6" data-aos="fade-right">
+            <div class="glass-panel p-5 h-100 text-center d-flex flex-column justify-content-center align-items-center">
+              <h3 class="fw-bold text-danger mb-2"><i class="bi bi-shield-fill-exclamation me-2"></i>Emergency SOS System</h3>
+              <p class="text-secondary small mb-5">Clicking this button captures your GPS coordinates and dispatches alert mock-messages to your pre-registered emergency contacts immediately.</p>
+              
+              <div class="sos-pulse-container">
+                <button class="sos-trigger-btn animate-pulse-red" onclick="triggerSOS()">SOS</button>
+              </div>
+
+              <div class="alert alert-danger d-none w-100 mt-4 animate-fade-in" role="alert" id="sos-alert-success">
+                <h5 class="alert-heading fw-bold"><i class="bi bi-check-circle-fill me-2"></i>SOS Alert Successfully Simulated!</h5>
+                <p class="mb-0 small" id="sos-success-details">Emergency contacts notified with GPS coords.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- SOS Contacts Configuration -->
+          <div class="col-lg-6" data-aos="fade-left">
+            <div class="glass-panel p-4 mb-4">
+              <h4 class="mb-3 text-gradient-cyan"><i class="bi bi-people-fill me-2"></i>Emergency Contacts</h4>
+              
+              <!-- Form to add emergency contact -->
+              <form id="form-sos-contact" onsubmit="addEmergencyContact(event)" class="row g-2 mb-4">
+                <div class="col-md-5">
+                  <input type="text" id="sos-contact-name" class="form-control-glass" placeholder="Contact Name" required>
+                </div>
+                <div class="col-md-4">
+                  <input type="tel" id="sos-contact-phone" class="form-control-glass" placeholder="Phone Number" required>
+                </div>
+                <div class="col-md-3">
+                  <button type="submit" class="btn-premium w-100 p-2"><i class="bi bi-plus-circle"></i> Add</button>
+                </div>
+              </form>
+
+              <!-- Contacts List -->
+              <div id="sos-contacts-list" class="list-group list-group-flush bg-transparent">
+                <!-- Dynamically generated list items -->
+              </div>
+            </div>
+
+            <!-- SOS Log History -->
+            <div class="glass-panel p-4">
+              <h4 class="mb-3 text-secondary"><i class="bi bi-clock-history me-2"></i>SOS Trigger History</h4>
+              <div class="overflow-y-auto" style="max-height: 180px;" id="sos-history-log">
+                <!-- Dynamically populated logging rows -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: AI TRAVEL CHATBOT -->
+      <section id="view-chatbot" class="view-section">
+        <div class="row g-4">
+          <!-- Chat area -->
+          <div class="col-lg-8" data-aos="fade-right">
+            <div class="glass-panel chat-container">
+              <div class="glass-panel p-3 border-0 border-bottom border-secondary d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center gap-2">
+                  <i class="bi bi-robot text-info fs-3"></i>
+                  <div>
+                    <h5 class="mb-0 fw-bold">SafeRoute Assistant</h5>
+                    <span class="badge bg-success-glow text-success small border border-success" style="font-size: 0.7rem;">AI Online</span>
+                  </div>
+                </div>
+                <button class="btn btn-outline-secondary btn-sm text-secondary" onclick="clearChat()">
+                  <i class="bi bi-trash3"></i> Clear Chat
+                </button>
+              </div>
+
+              <!-- Message History -->
+              <div class="chat-history" id="chat-messages">
+                <div class="chat-bubble bot">
+                  Hello! I am your AI Travel Assistant. Ask me anything about safe route choices, public transit in Bangalore, local weather conditions, or accident-prone zones.
+                </div>
+              </div>
+
+              <!-- Input bar -->
+              <form class="chat-input-bar" onsubmit="sendChatMessage(event)">
+                <input type="text" id="chat-user-input" class="form-control-glass" placeholder="Ask about routes, safety metrics, bus routes..." autocomplete="off">
+                <button type="submit" class="btn-premium"><i class="bi bi-send-fill"></i></button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Suggested Prompts / Safety Tips -->
+          <div class="col-lg-4" data-aos="fade-left">
+            <div class="glass-panel p-4 h-100">
+              <h4 class="mb-3 text-gradient-cyan"><i class="bi bi-patch-question-fill me-2"></i>Suggested Inquiries</h4>
+              <div class="list-group list-group-flush bg-transparent">
+                <button class="list-group-item bg-transparent text-white border-secondary text-start py-3 fs-6" onclick="triggerPresetChat('What is the safest route to Silk Board?')">
+                  <i class="bi bi-question-circle text-info me-2"></i> What is the safest route to Silk Board?
+                </button>
+                <button class="list-group-item bg-transparent text-white border-secondary text-start py-3 fs-6" onclick="triggerPresetChat('Is Hebbal Flyover safe at night?')">
+                  <i class="bi bi-question-circle text-info me-2"></i> Is Hebbal Flyover safe at night?
+                </button>
+                <button class="list-group-item bg-transparent text-white border-secondary text-start py-3 fs-6" onclick="triggerPresetChat('Suggest BMTC buses for INDIRANAGAR')">
+                  <i class="bi bi-question-circle text-info me-2"></i> Suggest BMTC buses for INDIRANAGAR
+                </button>
+                <button class="list-group-item bg-transparent text-white border-0 text-start py-3 fs-6" onclick="triggerPresetChat('How is the weather affecting Bangalore traffic?')">
+                  <i class="bi bi-question-circle text-info me-2"></i> How is the weather affecting traffic?
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 6: ANALYTICS -->
+      <section id="view-analytics" class="view-section">
+        <div class="row g-4 mb-4">
+          <div class="col-md-3">
+            <div class="glass-panel p-3 text-center">
+              <h5 class="text-secondary small">Total Platform Users</h5>
+              <h3 class="fw-bold" id="analytics-users-count">124</h3>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="glass-panel p-3 text-center">
+              <h5 class="text-secondary small">Safe Routes Triggered</h5>
+              <h3 class="fw-bold text-success" id="analytics-routes-count">248</h3>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="glass-panel p-3 text-center">
+              <h5 class="text-secondary small">SOS Alerts Resolved</h5>
+              <h3 class="fw-bold text-danger" id="analytics-sos-count">6</h3>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="glass-panel p-3 text-center">
+              <h5 class="text-secondary small">Safety Score Index</h5>
+              <h3 class="fw-bold text-gradient-cyan">87.5%</h3>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-4">
+          <!-- Route preferences chart -->
+          <div class="col-md-6" data-aos="fade-right">
+            <div class="glass-panel p-4 h-100">
+              <h4 class="mb-3 text-center">AI Route Selection Distribution</h4>
+              <div style="height: 300px; display: flex; justify-content: center;">
+                <canvas id="chart-route-types"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Time based analytics -->
+          <div class="col-md-6" data-aos="fade-left">
+            <div class="glass-panel p-4 h-100">
+              <h4 class="mb-3 text-center">Safety Score Trends vs Travel Hour</h4>
+              <div style="height: 300px; display: flex; justify-content: center;">
+                <canvas id="chart-hourly-safety"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 7: PROFILE -->
+      <section id="view-profile" class="view-section">
+        <div class="row g-4">
+          <!-- Profile details form -->
+          <div class="col-lg-6" data-aos="fade-right">
+            <div class="glass-panel p-4">
+              <h4 class="mb-3 text-gradient-cyan"><i class="bi bi-person-fill-gear me-2"></i>Profile Settings</h4>
+              <form id="profile-edit-form" onsubmit="saveUserProfile(event)">
+                <div class="form-group mb-3">
+                  <label for="profile-name">Full Name</label>
+                  <input type="text" id="profile-name" class="form-control-glass" required>
+                </div>
+                <div class="form-group mb-3">
+                  <label for="profile-email">Email Address (Read Only)</label>
+                  <input type="email" id="profile-email" class="form-control-glass" readonly>
+                </div>
+                <div class="form-group mb-3">
+                  <label for="profile-phone">Phone Number</label>
+                  <input type="tel" id="profile-phone" class="form-control-glass" required>
+                </div>
+                <button type="submit" class="btn-premium w-100 mt-2">Save Profile Updates</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Log Activity history -->
+          <div class="col-lg-6" data-aos="fade-left">
+            <div class="glass-panel p-4">
+              <h4 class="mb-3 text-secondary"><i class="bi bi-shield-lock-fill me-2"></i>Security & Login Log</h4>
+              <div class="table-responsive" style="max-height: 320px;">
+                <table class="table table-borderless text-white small">
+                  <thead>
+                    <tr class="border-bottom border-secondary text-secondary">
+                      <th>Timestamp</th>
+                      <th>Device/OS</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="profile-login-history">
+                    <!-- Dynamic login log -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- JS CDNs -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/aos@next/dist/aos.js"></script>
+  
+  <!-- Firebase Compatibility Scripts -->
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+  <!-- Custom JS Modules -->
+  <script src="config.js"></script>
+  <script src="assets/js/firebase-db.js"></script>
+  <script src="assets/js/safety-analyzer.js"></script>
+  <script src="assets/js/map-engine.js"></script>
+  <script src="assets/js/dashboard.js"></script>
+  <script src="assets/js/transport.js"></script>
+  <script src="assets/js/sos.js"></script>
+  <script src="assets/js/chatbot.js"></script>
+  <script src="assets/js/analytics.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
